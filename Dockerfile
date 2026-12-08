@@ -1,18 +1,12 @@
-# Use an official OpenJDK runtime as a parent image
-FROM openjdk:17-jdk-slim
+FROM eclipse-temurin:17-jdk-jammy
 
-# Set the working directory inside the container
 WORKDIR /app
 
-# Copy the JAR file into the container
-ARG JAR_FILE=target/api-gateway-0.0.1-SNAPSHOT.jar
-COPY ${JAR_FILE} app.jar
+COPY api-gateway-service-0.0.1-SNAPSHOT.jar app.jar
+COPY application.yml application.yml
 
-# Create upload directory inside container (optional)
-RUN mkdir -p /uploads
-
-# Expose the port your Spring Boot app runs on
 EXPOSE 8080
 
-# Run the JAR file
-ENTRYPOINT ["java", "-Dsun.net.inetaddr.ttl=0", "-Djava.net.preferIPv4Stack=true", "-jar", "app.jar"]
+# Run the application
+ENTRYPOINT ["java", "-jar", "app.jar", "--spring.config.location=file:/app/application.properties"]
+

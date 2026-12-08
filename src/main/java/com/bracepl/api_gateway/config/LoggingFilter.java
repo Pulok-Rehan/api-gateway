@@ -9,7 +9,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
-
 @Component
 public class LoggingFilter implements GlobalFilter, Ordered {
 
@@ -17,19 +16,26 @@ public class LoggingFilter implements GlobalFilter, Ordered {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
-        logger.info("Incoming request: {} {}", exchange.getRequest().getMethod(), exchange.getRequest().getURI());
+        String method = exchange.getRequest().getMethod() != null
+                ? exchange.getRequest().getMethod().name()
+                : "UNKNOWN";
+        // Log path only (never query strings, Authorization headers, or tokens)
+        String path = exchange.getRequest().getURI().getPath();
+        String corrId = exchange.getRequest().getHeaders().getFirst("X-Correlation-Id");
+
+        logger.info("[corrId={}] Incoming request: {} {}", corrId, method, path);
 
         return chain.filter(exchange)
                 .doOnSuccess(unused ->
-                        logger.info("Response status: {}", exchange.getResponse().getStatusCode())
+                        logger.info("[corrId={}] Completed {} {} -> {}", corrId, method, path, exchange.getResponse().getStatusCode())
                 )
                 .doOnError(error ->
-                        logger.error("Error occurred: {}", error.getMessage())
+                        logger.error("[corrId={}] Failed {} {}: {}", corrId, method, path, error.getMessage())
                 );
     }
 
     @Override
     public int getOrder() {
-        return -1;
+        return -10;
     }
 }
